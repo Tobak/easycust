@@ -1,0 +1,156 @@
+rules_version = '2';
+
+// There is no server in this app: these rules are the only thing between a
+// browser and the data. Tests: app/tests/rules (npm run test:rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function memberPath(org) { return /databases/$(database)/documents/orgs/$(org)/members/$(uid()); }
+    function isMember(org) { return signedIn() && exists(memberPath(org)); }
+    function role(org) { return get(memberPath(org)).data.role; }
+    function isOwner(org) { return isMember(org) && role(org) == 'owner'; }
+    function canEdit(org) { return isMember(org) && role(org) in ['owner', 'staff']; }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function filled(v, max) { return text(v, max) && v.size() > 0; }
+
+    // A person's own corner: which businesses they belong to.
+    match /users/{userId}/{document=**} {
+      allow read, write: if signedIn() && uid() == userId;
+    }
+
+    match /orgs/{org} {
+      allow get: if isMember(org);
+      allow create: if signedIn() && validOrg() && request.resource.data.ownerId == uid()
+        && getAfter(memberPath(org)).data.role == 'owner';
+      allow update: if isOwner(org) && validOrg()
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      function validOrg() {
+        let d = request.resource.data;
+        return filled(d.name, 120) && text(d.currency, 3) && d.stages is list && d.stages.size() <= 12
+          && d.customFields is list && d.customFields.size() <= 20
+          && d.templates is list && d.templates.size() <= 30;
+      }
+
+      match /members/{member} {
+        allow read: if isMember(org);
+        allow create: if signedIn() && member == uid() && validMember() && (founding() || invited());
+        // Yourself: your name. The owner: anybody else's role, though never a second owner.
+        allow update: if validMember() && (
+          (signedIn() && member == uid() && changed().hasOnly(['name']))
+          || (isOwner(org) && member != uid() && changed().hasOnly(['role'])
+              && request.resource.data.role in ['staff', 'viewer']));
+        allow delete: if (isOwner(org) && member != uid())
+          || (isMember(org) && member == uid() && role(org) != 'owner');
+
+        function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        function validMember() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'email', 'role', 'inviteId']) && filled(d.name, 120) && text(d.email, 200);
+        }
+        function founding() {
+          return request.resource.data.role == 'owner'
+            && !exists(/databases/$(database)/documents/orgs/$(org))
+            && getAfter(/databases/$(database)/documents/orgs/$(org)).data.ownerId == uid();
+        }
+        // Joining uses an invitation up in the same write.
+        function invited() {
+          let path = /databases/$(database)/documents/orgs/$(org)/invites/$(request.resource.data.inviteId);
+          return get(path).data.usedBy == null
+            && getAfter(path).data.usedBy == uid()
+            && get(path).data.role == request.resource.data.role;
+        }
+      }
+
+      match /invites/{invite} {
+        function forMe() { return signedIn() && request.auth.token.email.lower() == resource.data.email; }
+        allow get: if forMe() || isOwner(org);
+        allow list: if isOwner(org);
+        allow create: if isOwner(org)
+          && request.resource.data.keys().hasOnly(['email', 'role', 'orgName', 'usedBy', 'createdAt'])
+          && filled(request.resource.data.email, 200)
+          && request.resource.data.email == request.resource.data.email.lower()
+          && request.resource.data.role in ['staff', 'viewer']
+          && request.resource.data.usedBy == null
+          && request.resource.data.createdAt == request.time;
+        allow update: if forMe() && resource.data.usedBy == null
+          && request.time < resource.data.createdAt + duration.value(14, 'd')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+          && request.resource.data.usedBy == uid();
+        allow delete: if isOwner(org);
+      }
+
+      // The records every device keeps a copy of (app/src/lib/store.ts). Each write
+      // must stamp updatedAt, or the other devices would never hear of it; and a
+      // record is deleted by leaving an empty tombstone, for the same reason.
+      match /{name}/{id} {
+        function synced() { return name in ['contacts', 'companies', 'tasks', 'deals', 'appointments', 'sales']; }
+        allow read: if synced() && isMember(org);
+        allow create, update: if synced() && canEdit(org)
+          && request.resource.data.updatedAt == request.time
+          && (tombstone() || validRecord());
+
+        function tombstone() {
+          return request.resource.data.keys().hasOnly(['deleted', 'updatedAt']) && request.resource.data.deleted == true;
+        }
+        function validRecord() {
+          let d = request.resource.data;
+          return !('deleted' in d) && d.size() <= 30 && (
+            (name == 'contacts' && filled(d.name, 200) && text(d.email, 200) && text(d.phone, 60)
+              && text(d.notes, 10000) && d.tags is list && d.tags.size() <= 50 && d.custom is map)
+            || (name == 'companies' && filled(d.name, 200) && text(d.notes, 10000))
+            || (name == 'tasks' && filled(d.title, 300) && text(d.due, 10) && d.done is bool)
+            || (name == 'deals' && filled(d.title, 300) && d.value is number && text(d.stage, 40))
+            || (name == 'appointments' && filled(d.title, 300) && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+              && d.start is int && d.end is int && d.start >= 0 && d.start < d.end && d.end <= 1440
+              && d.status in ['scheduled', 'completed', 'cancelled', 'no_show'])
+            || (name == 'sales' && d.kind in ['quote', 'invoice'] && filled(d.number, 40)
+              && d.lines is list && d.lines.size() <= 100 && d.total is number
+              && d.status in ['draft', 'sent', 'accepted', 'declined', 'unpaid', 'paid', 'void']));
+        }
+      }
+
+      match /activities/{id} {
+        allow read: if isMember(org);
+        allow create: if canEdit(org) && request.resource.data.byId == uid()
+          && request.resource.data.createdAt == request.time
+          && filled(request.resource.data.contactId, 60) && text(request.resource.data.text, 10000)
+          && request.resource.data.type in ['note', 'call', 'meeting', 'email', 'message'];
+        allow delete: if canEdit(org);
+      }
+
+      // The last quote and invoice number given out: they only ever go up.
+      match /meta/counters {
+        allow get: if isMember(org);
+        allow create, update: if canEdit(org)
+          && request.resource.data.keys().hasOnly(['quote', 'invoice'])
+          && request.resource.data.quote is int && request.resource.data.invoice is int
+          && (resource == null || (request.resource.data.quote >= resource.data.quote
+            && request.resource.data.invoice >= resource.data.invoice));
+      }
+
+      // Enquiries: anybody may leave one while the form is on. Nobody outside may read one.
+      match /leads/{id} {
+        allow read: if isMember(org);
+        allow delete: if canEdit(org);
+        allow create: if get(/databases/$(database)/documents/publicForms/$(org)).data.enabled == true
+          && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'message', 'createdAt'])
+          && filled(request.resource.data.name, 120) && text(request.resource.data.email, 200)
+          && text(request.resource.data.phone, 40) && text(request.resource.data.message, 2000)
+          && (request.resource.data.email != '' || request.resource.data.phone != '')
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+
+    // What the enquiry form shows to a stranger, and nothing else about the business.
+    match /publicForms/{org} {
+      allow get: if true;
+      allow create, update: if isOwner(org)
+        && request.resource.data.keys().hasOnly(['orgName', 'enabled', 'intro', 'thanks'])
+        && request.resource.data.enabled is bool && text(request.resource.data.orgName, 120)
+        && text(request.resource.data.intro, 500) && text(request.resource.data.thanks, 500);
+    }
+  }
+}

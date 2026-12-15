@@ -1,0 +1,8 @@
+node_modules/
+.firebase/
+emulator-data/
+firebase-export-*/
+*-debug.log
+.env
+.env.*
+public/

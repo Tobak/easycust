@@ -1,0 +1,8 @@
+{
+  "name": "easycust-firebase",
+  "private": true,
+  "scripts": {
+    "start": "firebase emulators:start --project demo-easycust --import=./emulator-data --export-on-exit=./emulator-data",
+    "start:no-java": "firebase emulators:start --project demo-easycust --only auth,hosting"
+  }
+}
