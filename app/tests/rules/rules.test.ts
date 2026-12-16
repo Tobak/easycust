@@ -89,15 +89,22 @@ describe('records', () => {
 });
 
 describe('founding and joining', () => {
-  const found = (uid: string, role = 'owner', id = 'new') => {
-    const db = as(uid);
+  // The emulator's own project is a demo- one, where anybody may found: these are accounts of a real project.
+  const real = (uid: string) => env.authenticatedContext(uid, { email: `${uid}@x.test`, aud: 'easycust' }).firestore();
+  const found = (uid: string, role = 'owner', id = 'new', db = real(uid)) => {
     const b = writeBatch(db);
     b.set(doc(db, `orgs/${id}`), { ...org, ownerId: uid });
     b.set(doc(db, `orgs/${id}/members/${uid}`), { name: uid, email: `${uid}@x.test`, role });
     return b.commit();
   };
-  test('anyone may start a business, nobody may take one over', async () => {
+  test('only somebody let in may start a business, nobody may take one over', async () => {
+    await assertFails(found('eve'));
+    await assertFails(setDoc(doc(real('eve'), 'founders/eve'), {}));
+    await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'founders/eve'), {}));
+    await assertFails(getDoc(doc(real('sam'), 'founders/eve')));
+    await assertSucceeds(getDoc(doc(real('eve'), 'founders/eve')));
     await assertSucceeds(found('eve'));
+    await assertSucceeds(found('dev', 'owner', 'local', as('dev')));
     await assertFails(found('eve', 'owner', 'o'));
     await assertFails(setDoc(doc(as('eve'), 'orgs/o/members/eve'), { name: 'e', email: 'e', role: 'owner' }));
     await assertFails(setDoc(doc(as('eve'), 'orgs/o/members/eve'), { name: 'e', email: 'e', role: 'staff' }));

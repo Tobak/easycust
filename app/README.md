@@ -11,7 +11,8 @@ There is no server: `../firebase/firestore.rules` is what protects the data.
     cd ../firebase && npm start      # emulators, needs Java
     cd ../app && npm run dev         # http://localhost:3000
 
-Without `.env.local` the app uses the emulators (project `demo-easycust`).
+Without `.env.local` the app uses the emulators (project `demo-easycust`). There, anybody can
+create an account on the sign-in page.
 
     npm run seed                     # made-up Greek customers for the first local account
     npm run seed -- --remove         # takes them out again
@@ -44,6 +45,10 @@ A text missing there does not compile. Every page calls `useLang()` so that it f
 2. Copy `.env.example` to `.env.production.local` and fill it in (builds read it; `npm run dev` stays on the emulators). Put the project id in `../firebase/.firebaserc` too.
 3. `npm run deploy`. It builds, copies the site to `../firebase/public`, and sends rules, indexes and site.
    Storage is left out on purpose: it needs the paid plan.
+
+Online, visitors cannot create accounts: the sign-in page only signs in, and colleagues get theirs through an invitation
+link. To let in a new business owner, in the Firebase console add a user under Authentication, then in Firestore
+add an empty document to the collection `founders` with that user's UID as its id. They sign in and name the business.
 
 Before sharing the enquiry form, set `NEXT_PUBLIC_RECAPTCHA_KEY` and enforce App Check for Firestore in the
 console: without it, a script could use up the day's free writes.

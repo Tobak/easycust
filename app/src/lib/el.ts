@@ -36,6 +36,7 @@ export const el = {
   'Some changes made offline have not reached the server yet. Signing out removes them from this device.': 'Κάποιες αλλαγές που έγιναν χωρίς σύνδεση δεν έχουν σταλεί ακόμη. Με την αποσύνδεση θα χαθούν από αυτή τη συσκευή.',
   'Opening…': 'Άνοιγμα…', 'Your account could not be read. Reload the page.': 'Ο λογαριασμός σας δεν φορτώθηκε. Ανανεώστε τη σελίδα.',
   'You no longer have access to that business.': 'Δεν έχετε πλέον πρόσβαση σε αυτή την επιχείρηση.',
+  'This account has no business': 'Ο λογαριασμός δεν έχει επιχείρηση',
   'Name your business': 'Δώστε όνομα στην επιχείρηση', 'It appears on quotes and payment notices. You can change it later.': 'Εμφανίζεται σε προσφορές και ειδοποιήσεις πληρωμής. Μπορείτε να το αλλάξετε αργότερα.',
   'Business name': 'Επωνυμία επιχείρησης', 'Create business': 'Δημιουργία επιχείρησης', 'Currency': 'Νόμισμα', 'Three letters, such as EUR': 'Τρία γράμματα, όπως EUR',
   'The business could not be created. Check the connection and try again.': 'Η επιχείρηση δεν δημιουργήθηκε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.',

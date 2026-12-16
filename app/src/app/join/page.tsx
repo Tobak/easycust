@@ -13,10 +13,14 @@ export default function JoinPage() {
   useLang();
   return <Suspense><Join /></Suspense>;
 }
+const isId = (v: string | null) => /^\w{10,40}$/.test(v ?? '');
 function Join() {
   const user = useUser();
+  const params = useSearchParams();
+  const invited = isId(params.get('to')) && isId(params.get('invite'));
   if (user === undefined) return <div className="door" />;
-  return user ? <Accept user={user} /> : <SignIn intro={t('Sign in, or create an account with the email address you were invited at.')} />;
+  return user ? <Accept user={user} /> : invited
+    ? <SignIn canCreate intro={t('Sign in, or create an account with the email address you were invited at.')} /> : <SignIn />;
 }
 function Accept({ user }: { user: User }) {
   const params = useSearchParams();
@@ -26,7 +30,7 @@ function Accept({ user }: { user: User }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!/^\w{10,40}$/.test(to) || !/^\w{10,40}$/.test(id)) { setInvite(null); return; }
+    if (!isId(to) || !isId(id)) { setInvite(null); return; }
     void Promise.all([getDoc(doc(db, 'orgs', to, 'invites', id)), getDoc(doc(db, 'users', user.uid))]).then(([s, u]) => {
       setTaken(!!u.data()?.orgs?.length);
       setInvite(s.exists() && !s.data().usedBy ? { orgName: s.data().orgName, role: s.data().role } : null);

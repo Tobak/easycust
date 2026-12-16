@@ -1,8 +1,8 @@
 'use client';
 import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, type User } from 'firebase/auth';
-import { arrayRemove, clearIndexedDbPersistence, collection, doc, onSnapshot, setDoc, terminate, waitForPendingWrites, writeBatch } from 'firebase/firestore';
+import { arrayRemove, clearIndexedDbPersistence, collection, doc, getDoc, onSnapshot, setDoc, terminate, waitForPendingWrites, writeBatch } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, isLocal } from '@/lib/firebase';
 import { forgetMarks, newId, openOrg } from '@/lib/store';
 import { DEFAULT_ORG, type Member, type Org } from '@/lib/types';
 import { LangSwitch } from './lang';
@@ -50,7 +50,8 @@ export function useUser(): User | null | undefined {
   return user;
 }
 
-export function SignIn({ intro }: { intro?: string }) {
+/** Online, accounts are only for people who were invited (the invitation page sets `canCreate`). On the emulators anybody can make one. */
+export function SignIn({ intro, canCreate = isLocal }: { intro?: string; canCreate?: boolean }) {
   const lang = useLang();
   useEffect(() => { auth.languageCode = lang; }, [lang]); // the password letter
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -97,14 +98,28 @@ export function SignIn({ intro }: { intro?: string }) {
           <button className="btn primary" disabled={busy}>{mode === 'in' ? t('Sign in') : t('Create account')}</button>
         </form>
         <div className="row small">
-          <button type="button" className="link" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setError(''); }}>
-            {mode === 'in' ? t('Create an account') : t('I already have an account')}</button>
+          {canCreate && <button type="button" className="link" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setError(''); }}>
+            {mode === 'in' ? t('Create an account') : t('I already have an account')}</button>}
           {mode === 'in' && <button type="button" className="link" style={{ marginLeft: 'auto' }} onClick={forgot}>{t('Forgot password')}</button>}
         </div>
       </div>
       <Toasts />
     </div>
   );
+}
+
+/** Signed in, with no business. Only those let in by hand may start one (founders/{uid}, see firestore.rules). */
+function NoBusiness({ user }: { user: User }) {
+  const [allowed, setAllowed] = useState<boolean | undefined>(isLocal || undefined);
+  useEffect(() => {
+    if (!isLocal) void getDoc(doc(db, 'founders', user.uid)).then(s => setAllowed(s.exists()), () => setAllowed(false));
+  }, [user.uid]);
+  if (allowed === undefined) return <p role="status">{t('Opening…')}</p>;
+  if (!allowed) return <h1>{t('This account has no business')}</h1>;
+  return <>
+    <div><h1>{t('Name your business')}</h1><p className="muted">{t('It appears on quotes and payment notices. You can change it later.')}</p></div>
+    <NewBusiness user={user} />
+  </>;
 }
 
 function NewBusiness({ user }: { user: User }) {
@@ -183,8 +198,7 @@ function OrgGate({ user, children }: { user: User; children: ReactNode }) {
       <div className="door">
         <LangSwitch />
         <div className="door-card stack">
-          <div><h1>{t('Name your business')}</h1><p className="muted">{t('It appears on quotes and payment notices. You can change it later.')}</p></div>
-          <NewBusiness user={user} />
+          <NoBusiness user={user} />
           <p className="small muted">{t('Joining somebody else’s business? Open the invitation link they sent you, signed in as {email}.', { email: user.email ?? '' })}</p>
           <button type="button" className="link small" onClick={() => void leaveApp()}>{t('Sign out')}</button>
         </div>

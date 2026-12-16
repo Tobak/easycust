@@ -184,7 +184,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'team', pages: ['settings', 'join'], open: '/settings',
     title: { el: 'Συνεργάτες', en: 'Colleagues' },
-    intro: { el: 'Δουλέψτε μαζί στους ίδιους πελάτες. Ό,τι αλλάζει ο ένας το βλέπουν αμέσως και οι άλλοι. Προσκλήσεις στέλνει μόνο ο ιδιοκτήτης.', en: 'Work on the same customers together. What one changes, the others see at once. Only the owner can invite.' },
+    intro: { el: 'Δουλέψτε μαζί στους ίδιους πελάτες. Ό,τι αλλάζει ο ένας το βλέπουν αμέσως και οι άλλοι. Προσκλήσεις στέλνει μόνο ο ιδιοκτήτης, και νέος λογαριασμός ανοίγει μόνο από τον σύνδεσμο της πρόσκλησης.', en: 'Work on the same customers together. What one changes, the others see at once. Only the owner can invite, and a new account can only be created from the invitation link.' },
     steps: [
       { el: 'Στις [[Settings]], στην ενότητα [[Team]], γράψτε το email του συνεργάτη. Κάθε λογαριασμός έχει μία επιχείρηση, γι’ αυτό χρειάζεται email που δεν έχει ήδη δική του.', en: 'In [[Settings]], under [[Team]], type your colleague’s email. Each account has one business, so it has to be an email that does not have one already.' },
       { el: 'Επιλέξτε [[Can edit]] ή [[Can only look]].', en: 'Choose [[Can edit]] or [[Can only look]].' },

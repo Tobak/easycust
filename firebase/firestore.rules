@@ -15,6 +15,16 @@ service cloud.firestore {
     function text(v, max) { return v is string && v.size() <= max; }
     function filled(v, max) { return text(v, max) && v.size() > 0; }
 
+    // Visitors cannot start a business: only an account let in by hand, with a document
+    // founders/{its uid} made in the Firebase console. Local emulators (demo- projects) let everybody.
+    function mayFound() {
+      return request.auth.token.aud.matches('demo-.*')
+        || exists(/databases/$(database)/documents/founders/$(uid()));
+    }
+    match /founders/{userId} {
+      allow get: if signedIn() && uid() == userId;
+    }
+
     // A person's own corner: which businesses they belong to.
     match /users/{userId}/{document=**} {
       allow read, write: if signedIn() && uid() == userId;
@@ -22,7 +32,7 @@ service cloud.firestore {
 
     match /orgs/{org} {
       allow get: if isMember(org);
-      allow create: if signedIn() && validOrg() && request.resource.data.ownerId == uid()
+      allow create: if signedIn() && mayFound() && validOrg() && request.resource.data.ownerId == uid()
         && getAfter(memberPath(org)).data.role == 'owner';
       allow update: if isOwner(org) && validOrg()
         && request.resource.data.ownerId == resource.data.ownerId;
