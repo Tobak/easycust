@@ -1,0 +1,4 @@
+node_modules/
+*-debug.log
+*service-account*.json
+*adminsdk*.json

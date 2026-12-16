@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easycust admin</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header><h1>Easycust admin</h1><span id="project"></span><button id="logout" class="plain" hidden>Sign out</button></header>
+<main>
+  <p id="error" class="note bad" role="alert" hidden></p>
+
+  <form id="door" class="card" hidden>
+    <h2 id="doorTitle"></h2>
+    <p id="doorText" class="muted"></p>
+    <label>Password <input name="password" type="password" required></label>
+    <button class="primary" id="doorButton"></button>
+  </form>
+
+  <section id="panel" hidden>
+    <div class="bar">
+      <input id="search" type="search" placeholder="Find by email, name or business" aria-label="Find a user">
+      <span id="count" class="muted"></span>
+      <button id="refresh">Refresh</button><button id="new" class="primary">Create user</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>User</th><th>Business</th><th>Created</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p id="none" class="muted" hidden>No users match.</p>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><form method="dialog">
+  <h2 id="dialogTitle"></h2><div id="dialogBody"></div>
+  <p id="dialogError" class="note bad" role="alert" hidden></p>
+  <div class="end"><button type="button" id="cancel">Cancel</button><button id="yes"></button></div>
+</form></dialog>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

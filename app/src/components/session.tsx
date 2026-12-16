@@ -1,5 +1,5 @@
 'use client';
-import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, type User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithCustomToken, signInWithEmailAndPassword, signOut, updateProfile, type User } from 'firebase/auth';
 import { arrayRemove, clearIndexedDbPersistence, collection, doc, getDoc, onSnapshot, setDoc, terminate, waitForPendingWrites, writeBatch } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, db, isLocal } from '@/lib/firebase';
@@ -154,10 +154,48 @@ function NewBusiness({ user }: { user: User }) {
 
 const Wait = () => <div className="door"><p style={{ color: '#fff' }} role="status">{t('Opening…')}</p></div>;
 
+/** The administrator logs in as a user: the admin panel (../admin) opens the app with a pass that only it can make. */
+function Enter({ pass, user, done }: { pass: string; user: User | null; done: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const enter = async () => {
+    setBusy(true);
+    // Somebody is signed in: they leave first, with their customers, and the page starts again without them.
+    if (user) { await leaveApp(`/?enter#enter=${pass}`); setBusy(false); return; }
+    try { await signInWithCustomToken(auth, pass); done(); } catch { setFailed(true); setBusy(false); }
+  };
+  return (
+    <div className="door"><LangSwitch /><div className="door-card stack">
+      <h1>{t('Log in as another user')}</h1>
+      {failed ? <p className="note err" role="alert">{t('This link no longer works. Open it again from the admin panel.')}</p>
+        : <p>{user ? t('{email} will be signed out of this browser first.', { email: user.email ?? '' }) : t('You will see this user’s customers, and what you change is changed for real.')}</p>}
+      {!failed && <button type="button" className="btn primary" disabled={busy} onClick={() => void enter()}>{t('Continue')}</button>}
+      <button type="button" className="btn" disabled={busy} onClick={done}>{t('Cancel')}</button>
+    </div><ConfirmHost /></div>
+  );
+}
+
+/** Says whose account this is, for as long as the administrator is in it. */
+export function SupportNotice() {
+  const { user } = useSession();
+  const [on, setOn] = useState(false);
+  useEffect(() => { void user.getIdTokenResult().then(r => setOn(r.claims.support === true), () => undefined); }, [user]);
+  if (!on) return null;
+  return <div className="note support" role="status"><span className="grow">{t('You are logged in as {email}. What you change is changed for real.', { email: user.email ?? '' })}</span>
+    <button type="button" className="btn" onClick={() => void leaveApp()}>{t('Sign out')}</button></div>;
+}
+
 export function SessionGate({ children }: { children: ReactNode }) {
   useLang();
   const user = useUser();
-  if (user === undefined) return <Wait />;
+  const [pass, setPass] = useState<string | null>();
+  useEffect(() => {
+    const found = /^#enter=(.+)$/.exec(location.hash)?.[1];
+    if (found) history.replaceState(null, '', '/'); // out of the address and the history at once
+    setPass(p => found ?? p ?? null);
+  }, []);
+  if (user === undefined || pass === undefined) return <Wait />;
+  if (pass) return <Enter pass={pass} user={user} done={() => setPass(null)} />;
   return user ? <OrgGate key={user.uid} user={user}>{children}</OrgGate> : <SignIn />;
 }
 

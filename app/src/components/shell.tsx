@@ -9,7 +9,7 @@ import { db } from '@/lib/firebase';
 import { useRecords } from '@/lib/store';
 import { matches, phoneMatches } from '@/lib/text';
 import type { Lead } from '@/lib/types';
-import { leaveApp, useSession } from './session';
+import { leaveApp, SupportNotice, useSession } from './session';
 import { LangSwitch } from './lang';
 import { ConfirmHost, Toasts } from './ui';
 import { t, useLang } from '@/lib/i18n';
@@ -65,6 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="foot"><button type="button" className="out" onClick={() => void leaveApp()}><LogOut size={18} aria-hidden />{t('Sign out')}</button></div>
         </nav>
         <div className="main">
+          <SupportNotice />
           <div className="top">
             <button type="button" className="icon menu" aria-label={t('Open the menu')} onClick={() => setOpenOn(path)}><Menu size={20} /></button>
             <Search />

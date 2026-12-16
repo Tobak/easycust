@@ -47,8 +47,7 @@ A text missing there does not compile. Every page calls `useLang()` so that it f
    Storage is left out on purpose: it needs the paid plan.
 
 Online, visitors cannot create accounts: the sign-in page only signs in, and colleagues get theirs through an invitation
-link. To let in a new business owner, in the Firebase console add a user under Authentication, then in Firestore
-add an empty document to the collection `founders` with that user's UID as its id. They sign in and name the business.
+link. New business owners are let in from the admin panel, which runs on your own computer: see `../admin/README.md`.
 
 Before sharing the enquiry form, set `NEXT_PUBLIC_RECAPTCHA_KEY` and enforce App Check for Firestore in the
 console: without it, a script could use up the day's free writes.

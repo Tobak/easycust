@@ -71,6 +71,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); f
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
 @media (max-width: 480px) { .two, .three { grid-template-columns: 1fr; } }
 .note { padding: .6rem .8rem; border-radius: 6px; background: var(--gold-soft); color: var(--gold-ink); font-size: .875rem; }
+.note.support { display: flex; align-items: center; gap: .75rem; padding-inline: 1.5rem; border-radius: 0; font-weight: 600; }
 .note.err { background: var(--bad-soft); color: var(--bad); }
 
 /* Frame */

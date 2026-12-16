@@ -43,6 +43,12 @@ export const el = {
   'Joining somebody else’s business? Open the invitation link they sent you, signed in as {email}.': 'Σας προσκάλεσαν σε άλλη επιχείρηση; Ανοίξτε τον σύνδεσμο της πρόσκλησης. Έχετε συνδεθεί ως {email}.',
   'Owner': 'Ιδιοκτήτης', 'Colleague': 'Συνεργάτης',
 
+  // The administrator in somebody's account
+  'Continue': 'Συνέχεια',   'Log in as another user': 'Σύνδεση ως άλλος χρήστης', '{email} will be signed out of this browser first.': 'Πρώτα θα αποσυνδεθεί το {email} από αυτόν τον browser.',
+  'You will see this user’s customers, and what you change is changed for real.': 'Θα βλέπετε τους πελάτες αυτού του χρήστη, και ό,τι αλλάζετε αλλάζει πραγματικά.',
+  'This link no longer works. Open it again from the admin panel.': 'Ο σύνδεσμος δεν ισχύει πλέον. Ανοίξτε τον ξανά από τη σελίδα διαχείρισης.',
+  'You are logged in as {email}. What you change is changed for real.': 'Έχετε συνδεθεί ως {email}. Ό,τι αλλάζετε αλλάζει πραγματικά.',
+
   // Joining
   'Sign in, or create an account with the email address you were invited at.': 'Συνδεθείτε ή δημιουργήστε λογαριασμό με το email στο οποίο σας προσκάλεσαν.',
   'Opening the invitation…': 'Άνοιγμα πρόσκλησης…', 'This invitation does not work': 'Η πρόσκληση δεν ισχύει',
