@@ -25,13 +25,13 @@ export function parseCsv(text: string): string[][] {
 }
 
 /** Writes CSV. A cell a spreadsheet would run as a formula is defused with a leading quote; a phone number is left alone. */
-export function toCsv(rows: (string | number | null | undefined)[][]): string {
+export function toCsv(rows: (string | number | null | undefined)[][], sep: ',' | ';' = ','): string {
   const cell = (v: string | number | null | undefined) => {
     let s = v == null ? '' : String(v);
     if (/^[=@\t]/.test(s) || /^[+-](?![\d\s().-]*$)/.test(s)) s = `'${s}`;
     return /[",;\r\n\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return '\uFEFF' + rows.map(r => r.map(cell).join(sep)).join('\r\n') + '\r\n';
 }
 
 export function download(name: string, content: string | Blob, type = 'text/plain'): void {

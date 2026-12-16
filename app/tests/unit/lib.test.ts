@@ -59,6 +59,9 @@ describe('csv', () => {
     expect(toCsv(rows)).toContain("'=HYPERLINK");
     expect(toCsv(rows)).toContain(",+30 210 123,-5,'+cmd|x,");
     expect(parseCsv(toCsv(rows))).toEqual(rows);
+    const heads = [['Όνομα', 'Τιμή; με ΦΠΑ', 'Email']];
+    expect(toCsv(heads, ';')).toBe('\uFEFFΌνομα;"Τιμή; με ΦΠΑ";Email\r\n');
+    expect(parseCsv(toCsv(heads, ';'))).toEqual(heads);
   });
 });
 test('money adds up in cents', () => {

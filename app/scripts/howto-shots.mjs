@@ -26,7 +26,7 @@ export const SHOTS = {
       await p.getByLabel(L('CSV file')).setInputFiles({ name: 'πελάτες.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.join('\r\n')) });
       await p.locator('thead select').first().waitFor();
     },
-    marks: (p, L) => [p.getByLabel(L('CSV file')), p.locator('thead select').last(), p.locator('.page .btn.primary')],
+    marks: (p, L) => [btn(p, L('Download a template')), p.getByLabel(L('CSV file')), p.locator('thead select').last(), p.locator('.page .btn.primary')],
   },
   contact: {
     go: async p => { await p.goto('/contact?id=demo-maria'); await p.locator('.time li').nth(2).waitFor(); },

@@ -1,10 +1,11 @@
 'use client';
+import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { blankContact } from '@/components/forms';
 import { useSession } from '@/components/session';
 import { toast } from '@/components/ui';
-import { parseCsv } from '@/lib/csv';
+import { download, parseCsv, toCsv } from '@/lib/csv';
 import { Changes, useRecords } from '@/lib/store';
 import { el } from '@/lib/el';
 import { digits, plain } from '@/lib/text';
@@ -43,6 +44,8 @@ export default function Import() {
   const fields = [...FIELDS.map(([k, l]) => [k, t(l)]), ...org.customFields.map(f => [`c:${f.id}`, f.label])];
   const [head, ...body] = rows;
 
+  // Greek Excel only splits a CSV into columns at semicolons, English Excel at commas.
+  const template = () => download(`${t('contacts-template')}.csv`, toCsv([fields.filter(([k]) => k !== 'company').map(([k, label]) => (k === 'source' ? t('Source') : label))], lang() === 'el' ? ';' : ','), 'text/csv');
   const choose = async (file: File | undefined) => {
     if (!file) return;
     const parsed = parseCsv(await read(file));
@@ -50,7 +53,7 @@ export default function Import() {
     if (parsed.length > MAX_ROWS + 1) return toast(t('That is more than {n} rows. Split the file and import a part each day.', { n: MAX_ROWS }), 'bad');
     const used = new Set<string>();
     setMap(parsed[0].map(h => {
-      const hit = FIELDS.find(([k, , re]) => !used.has(k) && re.test(plain(h)))?.[0] ?? org.customFields.filter(f => plain(f.label) === plain(h)).map(f => `c:${f.id}`)[0] ?? '';
+      const hit = FIELDS.find(([k, l, re]) => !used.has(k) && (re.test(plain(h)) || [l, el[l]].some(x => plain(x) === plain(h))))?.[0] ?? org.customFields.filter(f => plain(f.label) === plain(h)).map(f => `c:${f.id}`)[0] ?? '';
       if (hit) used.add(hit);
       return hit;
     }));
@@ -110,6 +113,10 @@ export default function Import() {
         <Link href="/contacts?sort=new">{t('See contacts')}</Link></p>}
       <div className="panel"><div className="body stack">
         <p>{t('Choose a CSV file with one customer on each row and headings on the first. In Excel: File, Save as, CSV. In Google Sheets: File, Download, CSV.')}</p>
+        <div className="row">
+          <button type="button" className="btn" onClick={template}><Download size={16} aria-hidden />{t('Download a template')}</button>
+          <span className="muted small">{t('An empty sheet with the right headings, your own fields included.')}</span>
+        </div>
         <input type="file" accept=".csv,.txt,text/csv" aria-label={t('CSV file')} disabled={progress !== null || !contacts.ready || !companies.ready} onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
       </div></div>
       {rows.length > 0 && <>

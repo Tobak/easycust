@@ -46,6 +46,7 @@ export const TOPICS: Topic[] = [
     title: { el: 'Εισαγωγή από Excel', en: 'Importing from Excel' },
     intro: { el: 'Φέρτε τους πελάτες σας από ένα λογιστικό φύλλο. Χρειάζεται σύνδεση στο ίντερνετ.', en: 'Bring your customers in from a spreadsheet. This needs a connection.' },
     steps: [
+      { el: 'Αν δεν έχετε ήδη λογιστικό φύλλο, πατήστε [[Download a template]] και συμπληρώστε έναν πελάτη σε κάθε γραμμή, κάτω από τις επικεφαλίδες.', en: 'If you have no spreadsheet yet, press [[Download a template]] and fill in one customer on each row, under the headings.' },
       { el: 'Αποθηκεύστε το φύλλο ως CSV, με επικεφαλίδες στην πρώτη γραμμή, και επιλέξτε το αρχείο.', en: 'Save the sheet as CSV, with headings on the first row, and choose the file.' },
       { el: 'Ελέγξτε τι είναι κάθε στήλη. Όσες δεν χρειάζεστε, αφήστε τις στο [[Leave out]].', en: 'Check what each column is. Set those you do not need to [[Leave out]].' },
       { el: 'Πατήστε το κουμπί της εισαγωγής. Όποιος έχει τηλέφωνο ή email που υπάρχει ήδη παραλείπεται, οπότε μπορείτε να την επαναλάβετε άφοβα.', en: 'Press the import button. Anybody whose phone or email is already there is skipped, so it is safe to run twice.' },

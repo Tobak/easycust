@@ -101,6 +101,7 @@ export const el = {
   'The import stopped part-way. Run it again: whoever is already in is skipped.': 'Η εισαγωγή σταμάτησε στη μέση. Ξεκινήστε την ξανά: όσοι έχουν ήδη περαστεί παραλείπονται.',
   '{n} added.': 'Προστέθηκαν: {n}.', '{n} skipped, because their phone or email is already here.': 'Παραλείφθηκαν, επειδή το τηλέφωνο ή το email υπάρχει ήδη: {n}.', '{n} had no name.': 'Χωρίς όνομα: {n}.', 'See contacts': 'Δείτε τις επαφές',
   'Choose a CSV file with one customer on each row and headings on the first. In Excel: File, Save as, CSV. In Google Sheets: File, Download, CSV.': 'Επιλέξτε αρχείο CSV με έναν πελάτη σε κάθε γραμμή και επικεφαλίδες στην πρώτη. Στο Excel: Αρχείο, Αποθήκευση ως, CSV. Στα Υπολογιστικά φύλλα Google: Αρχείο, Λήψη, CSV.',
+  'Download a template': 'Λήψη προτύπου', 'An empty sheet with the right headings, your own fields included.': 'Ένα κενό φύλλο με τις σωστές επικεφαλίδες, μαζί με τα δικά σας πεδία.', 'contacts-template': 'πρότυπο-επαφών',
   'CSV file': 'Αρχείο CSV', 'Check what each column is': 'Ελέγξτε τι είναι κάθε στήλη', 'Leave out': 'Παράλειψη', 'Last name': 'Επώνυμο', 'Column {n}': 'Στήλη {n}', 'Column {name} is': 'Η στήλη {name} είναι',
   'Import 1 contact': 'Εισαγωγή 1 επαφής', 'Import {n} contacts': 'Εισαγωγή {n} επαφών', 'Importing, {n}%': 'Εισαγωγή, {n}%', 'Anybody whose phone or email is already here is skipped.': 'Όσοι έχουν τηλέφωνο ή email που υπάρχει ήδη παραλείπονται.',
 
