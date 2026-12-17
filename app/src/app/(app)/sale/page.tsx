@@ -8,15 +8,16 @@ import { DateField } from '@/components/date';
 import { ContactPicker } from '@/components/forms';
 import { useSession } from '@/components/session';
 import { confirm, Field, Panel, toast, useForm } from '@/components/ui';
-import { logActivity } from '@/lib/actions';
+import { logActivity, recordPayment, removePayment } from '@/lib/actions';
 import { download } from '@/lib/csv';
 import { addDays, isYmd, longDate, today } from '@/lib/dates';
 import { money, totals } from '@/lib/money';
+import { MAX_PAYMENTS, partlyPaid, parts, partsTotal, received, stillOwed } from '@/lib/payments';
 import { useQuery } from '@/lib/query';
 import { createSale, salePdf, type NewSale } from '@/lib/sales';
 import { remove, update, useRecords } from '@/lib/store';
 import { mailto } from '@/lib/text';
-import type { Sale, SaleStatus } from '@/lib/types';
+import type { Payment, Sale, SaleStatus } from '@/lib/types';
 import { t, useLang } from '@/lib/i18n';
 
 export default function SalePage() {
@@ -32,6 +33,49 @@ export default function SalePage() {
 }
 
 const offline = () => toast(t('Documents are numbered by the server, so a new one needs a connection.'), 'bad');
+
+/** Money that came in bit by bit. The last bit settles the notice, the same as Mark paid. */
+function Payments({ sale }: { sale: Sale }) {
+  const { org, canEdit } = useSession();
+  const { f, put, bind } = useForm({ amount: '', date: today() });
+  const cash = (n: number) => money(n, org.currency);
+  const open = sale.status === 'unpaid';
+  const left = stillOwed(sale);
+  const list = parts(sale);
+  const rest = open ? undefined : received(sale)[list.length]; // what settled it
+  const save = () => {
+    const amount = Math.round(Number(f.amount) * 100) / 100;
+    if (!(amount > 0)) return toast(t('Enter the amount that was paid.'), 'bad');
+    if (amount > left) return toast(t('That is more than the {sum} still owed.', { sum: cash(left) }), 'bad');
+    if (!isYmd(f.date) || f.date > today()) return toast(t('Enter the day it was paid, not a later one.'), 'bad');
+    if (amount < left && list.length >= MAX_PAYMENTS) return toast(t('No more payments fit on this notice.'), 'bad');
+    const now = recordPayment(sale, amount, f.date);
+    put({ amount: '', date: today() });
+    toast(now > 0 ? t('Payment recorded. Still owed: {sum}', { sum: cash(now) }) : t('{number} marked paid', { number: sale.number }));
+  };
+  const drop = async (p: Payment) => {
+    if (await confirm({ title: t('Remove the payment of {sum}?', { sum: cash(p.amount) }), text: t('The amount counts as owed again.'), yes: t('Remove'), danger: true })) removePayment(sale, p);
+  };
+  // Inside the form of the notice, so Enter has to be kept from saving that instead.
+  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); save(); } };
+  if (!list.length && !(open && canEdit && left > 0)) return null;
+  return (
+    <div style={{ marginBottom: '1rem' }}><Panel title={t('Payments')} action={open && list.length > 0 && <span className="num">{t('Still owed')}: <strong>{cash(left)}</strong></span>}>
+      {list.length > 0 && <ul className="list">
+        {list.map(p => <li key={p.id}><span className="grow">{longDate(p.date)}</span><span className="num">{cash(p.amount)}</span>
+          {open && canEdit && <button type="button" className="icon" aria-label={t('Remove the payment of {sum}', { sum: cash(p.amount) })} onClick={() => void drop(p)}><Trash2 size={15} /></button>}</li>)}
+        {rest && <li><span className="grow">{longDate(rest.date)}</span><span className="num">{cash(rest.amount)}</span></li>}
+      </ul>}
+      {open && canEdit && left > 0 && <div className="body stack" onKeyDown={enter} style={list.length ? { borderTop: '1px solid var(--line)' } : undefined}>
+        <div className="two">
+          <Field label={t('Amount paid')}><input type="number" min="0" step="0.01" inputMode="decimal" {...bind('amount')} /></Field>
+          <DateField label={t('Payment date')} value={f.date} onChange={date => put({ date })} />
+        </div>
+        <div><button type="button" className="btn" disabled={!f.amount} onClick={save}>{t('Record payment')}</button></div>
+      </div>}
+    </Panel></div>
+  );
+}
 
 /** Where the real invoice is noted. Open on a paid notice too, since the invoice often comes last. */
 function Official({ sale }: { sale: Sale }) {
@@ -96,6 +140,14 @@ function Editor({ sale, kind: newKind, contactId }: { sale?: Sale; kind: Sale['k
     if (!lines.length) return toast(t('Add at least one line first.'), 'bad');
     if (!isYmd(f.date)) return;
     const data = { contactId: f.contactId, billTo: f.billTo, date: f.date, due: f.due || null, lines, taxRate: Number(f.taxRate) || 0, total: sum.total, notes: f.notes };
+    if (sale && partlyPaid(sale)) {
+      const paid = partsTotal(sale);
+      if (sum.total < paid) return toast(t('{sum} is already paid, so the total cannot be less. Remove a payment first.', { sum: money(paid, org.currency) }), 'bad');
+      if (sum.total === paid) { // lowered to what was paid: nothing is left to pay
+        update('sales', sale.id, { ...data, status: 'paid', paidOn: parts(sale).at(-1)!.date });
+        return toast(t('{number} marked paid', { number: sale.number }));
+      }
+    }
     if (sale) { update('sales', sale.id, data); return toast(t('Saved {number}', { number: sale.number })); }
     await make({ ...data, kind, status, paidOn: null, quoteId: null });
   };
@@ -170,6 +222,7 @@ function Editor({ sale, kind: newKind, contactId }: { sale?: Sale; kind: Sale['k
         {!locked && <button className="btn primary" disabled={busy}>{sale ? t('Save changes') : quote ? t('Create quote') : t('Create payment notice')}</button>}
       </div>
       {locked && sale && canEdit && <p className="note" style={{ marginBottom: '1rem' }}>{status === 'paid' ? t('Paid on {date}. Mark it unpaid to change it.', { date: longDate(sale.paidOn ?? sale.date) }) : status === 'void' ? t('This payment notice is void. It keeps its number, so that none goes missing.') : t('This quote was accepted, so it stays as it was agreed.')}</p>}
+      {sale && kind === 'invoice' && status !== 'void' && <Payments sale={sale} />}
       {sale && kind === 'invoice' && (status !== 'void' || sale.officialNumber) && <Official sale={sale} />}
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
         <div className="panel"><div className="body halves">
@@ -208,6 +261,7 @@ function Editor({ sale, kind: newKind, contactId }: { sale?: Sale; kind: Sale['k
       </fieldset>
       {sale && canEdit && <div style={{ marginTop: '1rem' }}>
         {kind === 'invoice' && status === 'unpaid' && <button type="button" className="btn danger" onClick={async () => {
+          if (partlyPaid(sale)) return toast(t('Money has been paid for this notice. Remove its payments first.'), 'bad');
           if (await confirm({ title: t('Void {number}?', { number: sale.number }), text: t('It stays in the list with its number but is no longer owed. This cannot be undone.'), yes: t('Void notice'), danger: true })) setTo('void');
         }}>{t('Void this payment notice')}</button>}
         {kind === 'quote' && !invoice && <button type="button" className="btn danger" onClick={async () => {

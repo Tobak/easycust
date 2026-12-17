@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, Timestamp } from 'firebase/firestore';
+import { arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, Timestamp } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -69,6 +69,14 @@ describe('records', () => {
     const a = { title: 'Fit', date: '2026-12-14', start: 600, end: 630, status: 'scheduled', updatedAt: serverTimestamp() };
     await assertSucceeds(setDoc(doc(as('sam'), 'orgs/o/appointments/a'), a));
     await assertFails(setDoc(doc(as('sam'), 'orgs/o/appointments/b'), { ...a, end: 600 }));
+  });
+  test('staff add a payment to a notice, viewers do not', async () => {
+    const path = 'orgs/o/sales/s';
+    const more = { payments: arrayUnion({ id: 'p', date: '2026-12-14', amount: 10 }), updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as('sam'), path), { kind: 'invoice', number: 'INV-0001', lines: [], total: 50, status: 'unpaid', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(as('sam'), path), more));
+    await assertFails(updateDoc(doc(as('vic'), path), more));
+    await assertFails(updateDoc(doc(as('sam'), path), { payments: 10, updatedAt: serverTimestamp() }));
   });
   test('an import batch of 400 goes through', async () => {
     const db = as('sam');

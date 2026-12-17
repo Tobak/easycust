@@ -166,8 +166,9 @@ export class Changes {
     this.size++;
     return id;
   }
-  update<K extends CollectionName>(name: K, id: string, data: Fields<K>): this {
-    this.batch.update(orgDoc(name, id), { ...data, updatedAt: serverTimestamp() } as DocumentData);
+  /** `sent` goes to the server in place of `data`, for arrayUnion and the like: `data` is how the record looks here afterwards. */
+  update<K extends CollectionName>(name: K, id: string, data: Fields<K>, sent: DocumentData = data): this {
+    this.batch.update(orgDoc(name, id), { ...sent, updatedAt: serverTimestamp() } as DocumentData);
     this.touched.push({ name, id, change: data, whole: false });
     this.size++;
     return this;

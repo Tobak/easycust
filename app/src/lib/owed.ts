@@ -1,3 +1,4 @@
+import { addUp, stillOwed } from './payments';
 import { plain } from './text';
 import type { Contact, Sale } from './types';
 
@@ -10,14 +11,14 @@ export interface Ower {
   overdue: number;
   since: string | null; // the earliest due date
 }
-const add = (list: Sale[]) => list.reduce((cents, s) => cents + Math.round(s.total * 100), 0) / 100;
+const add = (list: Sale[]) => addUp(list.map(stillOwed));
 const FAR = '9999'; // no due date: after all that have one
 
 /** Everybody with an unpaid invoice, the most overdue money first. Once a contact is deleted, the name on the invoice stands in. */
 export function owers(sales: Sale[], contacts: Map<string, Contact>, day: string): Ower[] {
   const groups = new Map<string, Sale[]>();
   for (const s of sales) {
-    if (s.kind !== 'invoice' || s.status !== 'unpaid') continue;
+    if (stillOwed(s) <= 0) continue;
     const key = s.contactId && contacts.has(s.contactId) ? `id:${s.contactId}` : `name:${plain(s.billTo.split('\n')[0])}`;
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }

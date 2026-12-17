@@ -1,10 +1,11 @@
-import { getDocs, query, serverTimestamp, where } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, getDocs, query, serverTimestamp, where } from 'firebase/firestore';
 import { confirm, toast } from '@/components/ui';
 import { daysBetween, today, ymd } from './dates';
 import { t } from './i18n';
+import { stillOwed } from './payments';
 import { following, nextId } from './repeat';
 import { Changes, newId, orgCollection, peek, report } from './store';
-import type { ActivityType, Appointment, Contact, Deal, Member, Task } from './types';
+import type { ActivityType, Appointment, Contact, Deal, Member, Payment, Sale, Task } from './types';
 
 /** Adds to a contact's timeline. Everything but a note counts as having spoken to them. */
 export function logActivity(me: Member, contact: Contact, type: ActivityType, text: string, date = today(), into?: Changes): void {
@@ -45,6 +46,22 @@ export function setStatus(a: Appointment, status: Appointment['status'], contact
   const c = new Changes().update('appointments', a.id, { status });
   if (status === 'completed' && a.status !== 'completed' && contact) logActivity(me, contact, 'meeting', a.title, a.date, c);
   c.save();
+}
+
+/**
+ * Notes money that came in for a payment notice; the amount that covers the rest settles it.
+ * A part is sent on its own and not as the whole list, so that two devices never undo each other's.
+ * Returns what is left to pay.
+ */
+export function recordPayment(s: Sale, amount: number, date: string): number {
+  const left = (Math.round(stillOwed(s) * 100) - Math.round(amount * 100)) / 100;
+  if (left <= 0) { new Changes().update('sales', s.id, { status: 'paid', paidOn: date }).save(); return 0; }
+  const p: Payment = { id: newId(), date, amount };
+  new Changes().update('sales', s.id, { payments: [...(s.payments ?? []), p] }, { payments: arrayUnion(p) }).save();
+  return left;
+}
+export function removePayment(s: Sale, p: Payment): void {
+  new Changes().update('sales', s.id, { payments: (s.payments ?? []).filter(x => x.id !== p.id) }, { payments: arrayRemove(p) }).save();
 }
 
 export async function deleteContact(contact: Contact): Promise<boolean> {

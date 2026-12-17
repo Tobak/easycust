@@ -3,6 +3,7 @@ import { longDate } from './dates';
 import { db } from './firebase';
 import { locale, t } from './i18n';
 import { money, totals } from './money';
+import { partlyPaid, partsTotal, stillOwed } from './payments';
 import { applyRecord, newId, orgDoc } from './store';
 import type { Org, Sale } from './types';
 
@@ -69,6 +70,10 @@ export async function salePdf(sale: Sale, org: Org): Promise<Blob> {
         [t('Net'), { text: cash(sum.net), ...right }],
         [`${t('Tax')} ${sale.taxRate.toLocaleString(locale())}%`, { text: cash(sum.tax), ...right }],
         [{ text: t('Total'), bold: true, fontSize: 13 }, { text: cash(sum.total), bold: true, fontSize: 13, ...right }],
+        ...(partlyPaid(sale) ? [
+          [t('Paid so far'), { text: cash(partsTotal(sale)), ...right }],
+          [{ text: t('Still owed'), bold: true }, { text: cash(stillOwed(sale)), bold: true, ...right }],
+        ] : []),
       ] } }] },
       ...(sale.notes ? [{ text: sale.notes, margin: [0, 28, 0, 0] as [number, number, number, number] }] : []),
     ],

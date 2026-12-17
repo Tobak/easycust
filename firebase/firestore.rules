@@ -118,6 +118,7 @@ service cloud.firestore {
               && d.status in ['scheduled', 'completed', 'cancelled', 'no_show'])
             || (name == 'sales' && d.kind in ['quote', 'invoice'] && filled(d.number, 40)
               && d.lines is list && d.lines.size() <= 100 && d.total is number
+              && (!('payments' in d) || (d.payments is list && d.payments.size() <= 100))
               && d.status in ['draft', 'sent', 'accepted', 'declined', 'unpaid', 'paid', 'void']));
         }
       }

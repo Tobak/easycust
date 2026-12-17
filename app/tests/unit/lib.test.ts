@@ -7,6 +7,7 @@ import { say, t, tn } from '@/lib/i18n';
 import { toIcs } from '@/lib/ics';
 import { totals } from '@/lib/money';
 import { owers } from '@/lib/owed';
+import { partlyPaid, received, stillOwed } from '@/lib/payments';
 import type { Task } from '@/lib/types';
 import { following, nextDue, nextId } from '@/lib/repeat';
 import { duplicatesOf, matches, phoneMatches, safeUrl, sms } from '@/lib/text';
@@ -80,6 +81,19 @@ test('who owes: unpaid invoices by customer, the most overdue first', () => {
   expect(list.map(o => [o.name, o.invoices.map(s => s.number).join(), o.overdue, o.total, o.since])).toEqual([
     ['B', '3,2,4', 0.3, 5.3, '2026-12-01'], ['A', '1', 0, 900, '2026-12-14'], ['Old Name', '5,6', 0, 3, '2026-12-20'],
   ]);
+});
+test('paid in parts', () => {
+  const s = (more: Partial<Sale>) => ({ kind: 'invoice', status: 'unpaid', total: 0.3, paidOn: null, ...more }) as Sale;
+  const payments = [{ id: 'b', date: '2026-02-01', amount: 0.1 }, { id: 'a', date: '2026-01-01', amount: 0.1 }];
+  expect([stillOwed(s({})), stillOwed(s({ payments })), stillOwed(s({ payments, total: 0.1 })), stillOwed(s({ payments, status: 'paid' }))]).toEqual([0.3, 0.1, 0, 0]);
+  expect([partlyPaid(s({})), partlyPaid(s({ payments: [] })), partlyPaid(s({ payments }))]).toEqual([false, false, true]);
+  const flat = (x: Sale) => received(x).map(p => [p.date, p.amount]);
+  const two = [['2026-01-01', 0.1], ['2026-02-01', 0.1]];
+  expect(flat(s({ payments }))).toEqual(two);
+  expect(flat(s({ payments, status: 'paid', paidOn: '2026-03-01' }))).toEqual([...two, ['2026-03-01', 0.1]]);
+  expect(flat(s({ status: 'paid', paidOn: '2026-03-01' }))).toEqual([['2026-03-01', 0.3]]); // as all were before
+  expect(flat(s({ payments, status: 'void' }))).toEqual([]);
+  expect(owers([s({ payments, id: '1', number: '1', contactId: null, billTo: 'X', due: null })], new Map(), '2026-12-14')[0].total).toBe(0.1);
 });
 test('text', () => {
   expect(matches('μαρια παπ', 'Μαρία Παπαδοπούλου')).toBe(true);

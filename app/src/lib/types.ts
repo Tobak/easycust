@@ -85,6 +85,8 @@ export interface Appointment extends Base {
 }
 export interface Line { text: string; qty: number; price: number }
 export type SaleStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'unpaid' | 'paid' | 'void';
+/** Part of the money for a payment notice. The id tells two alike apart. */
+export interface Payment { id: string; date: string; amount: number }
 export interface Sale extends Base {
   kind: 'quote' | 'invoice'; // 'invoice' is what people see as a payment notice
   number: string;
@@ -96,7 +98,8 @@ export interface Sale extends Base {
   taxRate: number;
   total: number;
   status: SaleStatus;
-  paidOn: string | null;
+  paidOn: string | null; // the day nothing was left to pay
+  payments?: Payment[]; // the parts paid before that: lib/payments.ts
   quoteId: string | null;
   // The real invoice for this payment notice (kind 'invoice'), issued outside the app. Older records have neither.
   officialNumber?: string;

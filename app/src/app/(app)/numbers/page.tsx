@@ -4,6 +4,7 @@ import { useSession } from '@/components/session';
 import { Panel } from '@/components/ui';
 import { addDays, monthName, today } from '@/lib/dates';
 import { money } from '@/lib/money';
+import { addUp, received, stillOwed } from '@/lib/payments';
 import { useRecords } from '@/lib/store';
 import { SOURCES } from '@/lib/types';
 import { say, t, useLang } from '@/lib/i18n';
@@ -22,14 +23,15 @@ export default function Numbers() {
   const won = deals.filter(d => d.stage === 'won' && (d.closedOn ?? '') >= year);
   const lost = deals.filter(d => d.stage === 'lost' && (d.closedOn ?? '') >= year);
   const invoices = sales.filter(s => s.kind === 'invoice');
-  const unpaid = invoices.filter(s => s.status === 'unpaid');
-  const total = (list: typeof invoices) => list.reduce((n, s) => n + s.total, 0);
+  const unpaid = invoices.filter(s => stillOwed(s) > 0);
+  const total = (list: typeof invoices) => addUp(list.map(stillOwed));
   const whole = (n: number) => money(n, org.currency, true);
 
+  const payments = invoices.flatMap(received);
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 - (5 - i), 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const value = total(invoices.filter(s => s.status === 'paid' && s.paidOn?.startsWith(key)));
+    const value = addUp(payments.filter(p => p.date.startsWith(key)).map(p => p.amount));
     return { key, label: `${monthName(d.getMonth())} ${d.getFullYear()}`, value, text: whole(value) };
   });
   const stages = org.stages.map(s => {

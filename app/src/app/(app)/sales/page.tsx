@@ -1,12 +1,13 @@
 'use client';
 import { Download, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { SALE_STATUS, SaleTag } from '@/components/bits';
+import { SALE_STATUS, saleStatus, SaleTag } from '@/components/bits';
 import { useSession } from '@/components/session';
 import { useMore } from '@/components/ui';
 import { download, toCsv } from '@/lib/csv';
 import { longDate, today } from '@/lib/dates';
 import { money } from '@/lib/money';
+import { addUp, partlyPaid, received, stillOwed } from '@/lib/payments';
 import { useQuery } from '@/lib/query';
 import { lacksOfficial } from '@/lib/sales';
 import { useRecords } from '@/lib/store';
@@ -25,10 +26,10 @@ export default function Sales() {
   const statuses = [...new Set(all.map(s => s.status))];
   const shown = all.filter(s => (!status || s.status === status) && (!missing || lacksOfficial(s))).sort((a, b) => b.number.localeCompare(a.number, undefined, { numeric: true }));
   const { n, more } = useMore(shown.length, kind + status + missing);
-  const owed = all.filter(s => s.status === 'unpaid').reduce((sum, s) => sum + s.total, 0);
+  const owed = addUp(all.map(stillOwed));
   const save = () => download(`${notices ? 'payment-notices' : 'quotes'}-${today()}.csv`, toCsv([
-    [t('Number'), t('Date'), t('Due'), t('Bill to'), t('Status'), t('Tax %'), t('Total'), t('Paid on'), ...(notices ? [t('Official invoice'), t('MARK')] : [])],
-    ...shown.map(s => [s.number, s.date, s.due, s.billTo.split('\n')[0], t(SALE_STATUS[s.status]), s.taxRate, s.total.toFixed(2), s.paidOn, ...(notices ? [s.officialNumber, s.officialMark] : [])]),
+    [t('Number'), t('Date'), t('Due'), t('Bill to'), t('Status'), t('Tax %'), t('Total'), t('Paid on'), ...(notices ? [t('Paid so far'), t('Still owed'), t('Official invoice'), t('MARK')] : [])],
+    ...shown.map(s => [s.number, s.date, s.due, s.billTo.split('\n')[0], t(saleStatus(s)), s.taxRate, s.total.toFixed(2), s.paidOn, ...(notices ? [addUp(received(s).map(p => p.amount)).toFixed(2), stillOwed(s).toFixed(2), s.officialNumber, s.officialMark] : [])]),
   ]), 'text/csv');
   return (
     <>
@@ -52,7 +53,7 @@ export default function Sales() {
           <thead><tr><th>{t('Number')}</th><th>{t('For')}</th><th>{t('Date')}</th><th>{kind === 'quote' ? t('Valid until') : t('Due')}</th><th>{t('Status')}</th>{notices && <th>{t('Official invoice')}</th>}<th className="right">{t('Total')}</th></tr></thead>
           <tbody>{shown.slice(0, n).map(s => (
             <tr key={s.id}><td><Link href={`/sale?id=${s.id}`} prefetch={false}>{s.number}</Link></td><td>{s.billTo.split('\n')[0]}</td>
-              <td>{longDate(s.date)}</td><td>{s.due && longDate(s.due)}</td><td><SaleTag sale={s} /></td>{notices && <td>{lacksOfficial(s) ? <span className="tag gold">{t('Missing')}</span> : s.officialNumber}</td>}<td className="right num">{money(s.total, org.currency)}</td></tr>
+              <td>{longDate(s.date)}</td><td>{s.due && longDate(s.due)}</td><td><SaleTag sale={s} /></td>{notices && <td>{lacksOfficial(s) ? <span className="tag gold">{t('Missing')}</span> : s.officialNumber}</td>}<td className="right num">{money(s.total, org.currency)}{partlyPaid(s) && <div className="small muted">{t('Still owed')}: {money(stillOwed(s), org.currency)}</div>}</td></tr>
           ))}</tbody>
         </table> : <p className="empty">{!ready ? t('Loading…') : all.length ? (missing ? t('None of these.') : t('None with that status.')) : kind === 'quote' ? t('No quotes yet. An accepted quote becomes a payment notice in one step.') : t('No payment notices yet.')}</p>}
         {more}

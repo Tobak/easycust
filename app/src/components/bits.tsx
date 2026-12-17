@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { daysQuiet, finishTask } from '@/lib/actions';
 import { relative, today } from '@/lib/dates';
+import { partlyPaid } from '@/lib/payments';
 import { REPEATS } from '@/lib/repeat';
 import { useRecords } from '@/lib/store';
 import type { Contact, Sale, SaleStatus, Task } from '@/lib/types';
@@ -50,11 +51,13 @@ export function TaskRow({ task, onOpen, plain }: { task: Task; onOpen: (t: Task)
 }
 
 export const SALE_STATUS: Record<SaleStatus, Key> = { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', declined: 'Declined', unpaid: 'Unpaid', paid: 'Paid', void: 'Void' };
+/** Where it stands, in words: a notice paid in part is still 'unpaid' in the data. */
+export const saleStatus = (s: Sale): Key => (partlyPaid(s) ? 'Partly paid' : SALE_STATUS[s.status]);
 
 export function SaleTag({ sale }: { sale: Sale }) {
   const late = sale.status === 'unpaid' && !!sale.due && sale.due < today();
   const look = late || sale.status === 'declined' ? 'red' : sale.status === 'paid' || sale.status === 'accepted' ? 'green' : sale.status === 'unpaid' ? 'gold' : sale.status === 'sent' ? '' : 'grey';
-  return <span className={`tag ${look}`}>{late ? t('Overdue') : t(SALE_STATUS[sale.status])}</span>;
+  return <span className={`tag ${look}`}>{late ? t('Overdue') : t(saleStatus(sale))}</span>;
 }
 
 export interface Bar { key: string; label: string; value: number; text: string }

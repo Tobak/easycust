@@ -60,6 +60,10 @@ export const SHOTS = {
     go: async p => { await p.goto('/sales'); await p.locator('tbody tr').nth(4).waitFor(); },
     marks: (p, L) => [p.locator('.filters .btns'), p.locator('.filters > span'), p.locator('.tag.red').first(), btn(p, L('Export')), null],
   },
+  payments: {
+    go: async (p, L) => { await p.goto('/sales'); await p.getByRole('link', { name: 'INV-0005' }).click(); await p.getByLabel(L('Amount paid')).fill('100'); },
+    marks: (p, L) => { const box = panel(p, L('Payments')); return [p.getByLabel(L('Amount paid')), box.getByLabel(L('Payment date')).first(), btn(p, L('Record payment')), box.locator('header .num'), box.locator('.list .icon').first(), btn(p, L('Mark paid'))]; },
+  },
   official: {
     go: async (p, L) => { await p.goto('/sales'); await p.getByRole('link', { name: 'INV-0005' }).click(); await p.getByLabel(L('Official invoice number')).fill('ΤΠΥ-118'); await p.getByLabel(L('MARK'), { exact: true }).fill('400000000000118'); },
     marks: (p, L) => [null, p.getByLabel(L('Official invoice number')), p.getByLabel(L('MARK'), { exact: true }), btn(p, L('Save official invoice')), nav(p, L('Quotes, notices'))],

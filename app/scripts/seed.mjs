@@ -210,7 +210,7 @@ async function fill() {
 
   // ── Quotes and invoices ──────────────────────────────────────────────────
   const last = { quote: 0, invoice: 0, ...await read(`orgs/${org}/meta/counters`) };
-  const sale = (kind, who, when, status, lines, { paid = null, from = null, official = 0, notes = '', due = kind === 'quote' ? 30 : 14 } = {}) => {
+  const sale = (kind, who, when, status, lines, { paid = null, from = null, official = 0, parts = [], notes = '', due = kind === 'quote' ? 30 : 14 } = {}) => {
     const id = `s${++n}`;
     const cents = lines.reduce((sum, [, qty, price]) => sum + Math.round(qty * price * 100), 0);
     const p = people.find(x => x[0] === who);
@@ -219,7 +219,7 @@ async function fill() {
       kind, number: `${kind === 'quote' ? 'Q' : 'INV'}-${String(++last[kind]).padStart(4, '0')}`, contactId: `demo-${who}`,
       billTo: [firm?.name.stringValue, nameOf[who], firm?.address.stringValue || p[6]].filter(Boolean).join('\n'),
       date: day(when), due: day(when + due), lines: lines.map(([text, qty, price]) => ({ text, qty, price })), taxRate: 24,
-      total: (cents + Math.round(cents * 0.24)) / 100, status, paidOn: paid === null ? null : day(paid), quoteId: from && `demo-${from}`, notes, ...(official && { officialNumber: `ΤΠΥ-${official}`, officialMark: `400000000000${official}` }), createdAt: date(when),
+      total: (cents + Math.round(cents * 0.24)) / 100, status, paidOn: paid === null ? null : day(paid), quoteId: from && `demo-${from}`, notes, ...(parts.length && { payments: parts.map(([on, amount], i) => ({ id: `${id}p${i}`, date: day(on), amount })) }), ...(official && { officialNumber: `ΤΠΥ-${official}`, officialMark: `400000000000${official}` }), createdAt: date(when),
     });
     return id;
   };
@@ -230,7 +230,7 @@ async function fill() {
   const accepted = sale('quote', 'ioanna', -60, 'accepted', [['Κουζίνα σε λευκή λάκα', 1, 5900], ['Τοποθέτηση', 1, 900]]);
   sale('invoice', 'ioanna', -40, 'paid', [['Κουζίνα σε λευκή λάκα', 1, 5900], ['Τοποθέτηση', 1, 900]], { paid: -30, official: 115, from: accepted, notes: BANK });
   sale('quote', 'petros', -88, 'declined', [['Έπιπλα μπάνιου', 1, 2700], ['Αποξήλωση και τοποθέτηση', 1, 1600]]);
-  sale('invoice', 'thanasis', -20, 'unpaid', [['Τεχνικός έλεγχος και συντήρηση επίπλων', 6.5, 45]], { notes: BANK });
+  sale('invoice', 'thanasis', -20, 'unpaid', [['Τεχνικός έλεγχος και συντήρηση επίπλων', 6.5, 45]], { parts: [[-8, 150]], notes: BANK });
   sale('quote', 'maria', -21, 'sent', [['Κουζίνα με νησίδα', 1, 6400], ['Πάγκος γρανίτη', 4.2, 380], ['Μεταφορά και τοποθέτηση', 1, 904]]);
   sale('quote', 'katerina', -12, 'sent', [['Γραφείο υποδοχής', 1, 2350], ['Φωτισμός LED', 4, 100]]);
   sale('invoice', 'nikos', -9, 'paid', [['Επισκευή επίπλων υποδοχής', 8, 55], ['Υλικά', 1, 200]], { paid: -3, notes: BANK });

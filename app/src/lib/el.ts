@@ -158,6 +158,11 @@ export const el = {
   'No quotes yet. An accepted quote becomes a payment notice in one step.': 'Δεν υπάρχουν προσφορές. Όταν γίνει δεκτή, μια προσφορά γίνεται ειδοποίηση πληρωμής με ένα πάτημα.', 'No payment notices yet.': 'Δεν υπάρχουν ειδοποιήσεις πληρωμής.',
   '{email} was copied. Paste it as the recipient.': 'Αντιγράφηκε το {email}. Επικολλήστε το στον παραλήπτη.', 'Send it to {email}': 'Στείλτε το στο {email}', 'The PDF is ready.': 'Το PDF είναι έτοιμο.', 'Send it': 'Αποστολή',
   '{file} was downloaded. Attach it to the email.': 'Έγινε λήψη του {file}. Επισυνάψτε το στο email.', 'Open the email': 'Άνοιγμα email',
+  // Paid in parts
+  'Payments': 'Πληρωμές', 'Partly paid': 'Μερικώς εξοφλημένη', 'Paid so far': 'Έχουν πληρωθεί', 'Still owed': 'Υπόλοιπο', 'Amount paid': 'Ποσό πληρωμής', 'Payment date': 'Ημ. πληρωμής', 'Record payment': 'Καταχώριση πληρωμής',
+  'Payment recorded. Still owed: {sum}': 'Η πληρωμή καταχωρίστηκε. Υπόλοιπο: {sum}', 'Remove the payment of {sum}': 'Αφαίρεση πληρωμής {sum}', 'Remove the payment of {sum}?': 'Αφαίρεση πληρωμής {sum};', 'The amount counts as owed again.': 'Το ποσό θα οφείλεται ξανά.',
+  'Enter the amount that was paid.': 'Συμπληρώστε το ποσό που πληρώθηκε.', 'That is more than the {sum} still owed.': 'Το ποσό ξεπερνά το υπόλοιπο των {sum}.', 'Enter the day it was paid, not a later one.': 'Συμπληρώστε την ημερομηνία πληρωμής, όχι μελλοντική.', 'No more payments fit on this notice.': 'Δεν χωρούν άλλες πληρωμές σε αυτή την ειδοποίηση.',
+  '{sum} is already paid, so the total cannot be less. Remove a payment first.': 'Έχουν ήδη πληρωθεί {sum}, άρα το σύνολο δεν μπορεί να είναι μικρότερο. Αφαιρέστε πρώτα μια πληρωμή.', 'Money has been paid for this notice. Remove its payments first.': 'Η ειδοποίηση έχει πληρωμές. Αφαιρέστε τις πρώτα.',
   // The official invoice, issued elsewhere
   'Official invoice': 'Επίσημο τιμολόγιο', 'Official invoice number': 'Αριθμός επίσημου τιμολογίου', 'MARK': 'ΜΑΡΚ', 'Save official invoice': 'Αποθήκευση επίσημου', 'Missing': 'Λείπει', 'No official invoice': 'Χωρίς επίσημο τιμολόγιο',
   'This payment notice is not a tax document. Issue the invoice in timologio or with your provider, and note it here.': 'Η ειδοποίηση πληρωμής δεν είναι φορολογικό παραστατικό. Εκδώστε το τιμολόγιο στο timologio ή στον πάροχό σας και σημειώστε το εδώ.',

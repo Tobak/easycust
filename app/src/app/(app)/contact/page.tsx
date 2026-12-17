@@ -4,7 +4,7 @@ import { limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Quiet, SALE_STATUS, TaskRow } from '@/components/bits';
+import { Quiet, saleStatus, TaskRow } from '@/components/bits';
 import { AppointmentDialog, CallDialog, ContactDialog, DealDialog, MessageDialog, TaskDialog } from '@/components/forms';
 import { useSession } from '@/components/session';
 import { confirm, LongList, Panel } from '@/components/ui';
@@ -124,7 +124,7 @@ function ContactView({ id }: { id: string }) {
           </Panel>
           <Panel title={t('Quotes and payment notices')} action={canEdit && <Link className="small" href={`/sale?new=quote&contact=${c.id}`}>{t('New quote')}</Link>}>
             {sales.length ? <LongList items={sales} step={10}>{s => (
-              <li key={s.id}><div className="grow"><Link href={`/sale?id=${s.id}`}>{s.number}</Link> <span className="small muted">{t(SALE_STATUS[s.status])}</span></div>
+              <li key={s.id}><div className="grow"><Link href={`/sale?id=${s.id}`}>{s.number}</Link> <span className="small muted">{t(saleStatus(s))}</span></div>
                 <span className="num">{money(s.total, org.currency)}</span></li>
             )}</LongList> : <p className="empty">{t('None yet.')}</p>}
           </Panel>
